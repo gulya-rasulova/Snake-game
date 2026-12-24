@@ -3,105 +3,125 @@ const ctx = canvas.getContext("2d");
 const scoreEl = document.getElementById("score");
 const restartBtn = document.getElementById("restartBtn");
 
-const box = 15; // Hər xananın ölçüsü
-const gridSize = canvas.width / box; // 20x20 şəbəkə
+const cell = 15;
+const grid = canvas.width / cell;
 
-let snake, apple, direction, score, gameLoop;
+let path, orb, dir, score, length, loopId;
 
-function initGame() {
-  snake = [{ x: 10, y: 10 }];
-  direction = "RIGHT";
+function start() {
+  path = [{ x: 10, y: 10 }, { x: 9, y: 10 }, { x: 8, y: 10 }];
+  dir = "R";
   score = 0;
+  length = 6; // başlanğıc iz uzunluğu
   scoreEl.textContent = score;
   restartBtn.style.display = "none";
-  placeApple();
+  spawnOrb();
 
-  if (gameLoop) clearInterval(gameLoop);
-  gameLoop = setInterval(update, 140); // Oyunun sürəti (ms)
+  clearInterval(loopId);
+  loopId = setInterval(tick, 130);
 }
 
-function placeApple() {
-  apple = {
-    x: Math.floor(Math.random() * gridSize),
-    y: Math.floor(Math.random() * gridSize)
+function spawnOrb() {
+  orb = {
+    x: Math.floor(Math.random() * grid),
+    y: Math.floor(Math.random() * grid)
   };
 }
 
-function setDirection(newDir) {
-  if (newDir === "UP" && direction !== "DOWN") direction = "UP";
-  if (newDir === "DOWN" && direction !== "UP") direction = "DOWN";
-  if (newDir === "LEFT" && direction !== "RIGHT") direction = "LEFT";
-  if (newDir === "RIGHT" && direction !== "LEFT") direction = "RIGHT";
+function turn(next) {
+  if (next === "U" && dir !== "D") dir = "U";
+  if (next === "D" && dir !== "U") dir = "D";
+  if (next === "L" && dir !== "R") dir = "L";
+  if (next === "R" && dir !== "L") dir = "R";
 }
 
-// Telefon düymələri
-document.getElementById("up").addEventListener("click", () => setDirection("UP"));
-document.getElementById("down").addEventListener("click", () => setDirection("DOWN"));
-document.getElementById("left").addEventListener("click", () => setDirection("LEFT"));
-document.getElementById("right").addEventListener("click", () => setDirection("RIGHT"));
+document.getElementById("up").onclick = () => turn("U");
+document.getElementById("down").onclick = () => turn("D");
+document.getElementById("left").onclick = () => turn("L");
+document.getElementById("right").onclick = () => turn("R");
 
-// Həm də klaviatura üçün (lazım olsa)
-document.addEventListener("keydown", (e) => {
-  if (e.key === "ArrowUp") setDirection("UP");
-  if (e.key === "ArrowDown") setDirection("DOWN");
-  if (e.key === "ArrowLeft") setDirection("LEFT");
-  if (e.key === "ArrowRight") setDirection("RIGHT");
-});
+document.onkeydown = (e) => {
+  if (e.key === "ArrowUp") turn("U");
+  if (e.key === "ArrowDown") turn("D");
+  if (e.key === "ArrowLeft") turn("L");
+  if (e.key === "ArrowRight") turn("R");
+};
 
-function update() {
-  const head = { ...snake[0] };
+function hitsBody(x, y) {
+  // yalnız görünən seqmentlərlə toqquşmanı yoxla
+  const limit = Math.min(path.length, length);
+  for (let i = 1; i < limit; i += 2) {
+    if (path[i].x === x && path[i].y === y) return true;
+  }
+  return false;
+}
 
-  if (direction === "UP") head.y--;
-  if (direction === "DOWN") head.y++;
-  if (direction === "LEFT") head.x--;
-  if (direction === "RIGHT") head.x++;
+function tick() {
+  const head = { ...path[0] };
+  if (dir === "U") head.y--;
+  if (dir === "D") head.y++;
+  if (dir === "L") head.x--;
+  if (dir === "R") head.x++;
 
-  // Divara dəyibsə və ya özünə dəyibsə
-  const hitWall = head.x < 0 || head.y < 0 || head.x >= gridSize || head.y >= gridSize;
-  const hitSelf = snake.some(part => part.x === head.x && part.y === head.y);
-
-  if (hitWall || hitSelf) {
-    clearInterval(gameLoop);
+  const outOfBounds = head.x < 0 || head.y < 0 || head.x >= grid || head.y >= grid;
+  if (outOfBounds || hitsBody(head.x, head.y)) {
+    clearInterval(loopId);
     restartBtn.style.display = "inline-block";
-    ctx.fillStyle = "rgba(0, 0, 0, 0.65)";
+    ctx.fillStyle = "rgba(11, 13, 23, 0.75)";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = "#ffffff";
-    ctx.font = "bold 24px Arial";
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "bold 22px Arial";
     ctx.textAlign = "center";
-    ctx.fillText("Oyun Bitdi!", canvas.width / 2, canvas.height / 2);
+    ctx.fillText("Bitdi", canvas.width / 2, canvas.height / 2);
     return;
   }
 
-  snake.unshift(head);
+  path.unshift(head);
 
-  // Alma yedisə
-  if (head.x === apple.x && head.y === apple.y) {
+  if (head.x === orb.x && head.y === orb.y) {
     score++;
+    length += 3;
     scoreEl.textContent = score;
-    placeApple();
-  } else {
-    snake.pop();
+    spawnOrb();
   }
 
-  draw();
+  // yaddaşı şişirməmək üçün artıq quyruğu kəs
+  if (path.length > length + 4) {
+    path.pop();
+  }
+
+  render();
 }
 
-function draw() {
+function render() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  // Almanı çək
-  ctx.fillStyle = "#ef4444";
+  // enerji nüvəsi (orb)
+  ctx.fillStyle = "#f59e0b";
   ctx.beginPath();
-  ctx.arc(apple.x * box + box / 2, apple.y * box + box / 2, box / 2 - 1, 0, Math.PI * 2);
+  ctx.arc(orb.x * cell + cell / 2, orb.y * cell + cell / 2, cell / 2.4, 0, Math.PI * 2);
   ctx.fill();
 
-  // İlanı çək
-  snake.forEach((part, index) => {
-    ctx.fillStyle = index === 0 ? "#22c55e" : "#4ade80";
-    ctx.fillRect(part.x * box + 1, part.y * box + 1, box - 2, box - 2);
+  // iz xətti (incə məftil)
+  ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  const visible = path.slice(0, length);
+  visible.forEach((pt, idx) => {
+    const cx = pt.x * cell + cell / 2;
+    const cy = pt.y * cell + cell / 2;
+    if (idx === 0) ctx.moveTo(cx, cy);
+    else ctx.lineTo(cx, cy);
   });
+  ctx.stroke();
+
+  // seqmentli gövdə (hər 2-ci nöqtə)
+  for (let i = 0; i < visible.length; i += 2) {
+    const pt = visible[i];
+    ctx.fillStyle = i === 0 ? "#e0f2fe" : "#38bdf8";
+    ctx.fillRect(pt.x * cell + 2, pt.y * cell + 2, cell - 4, cell - 4);
+  }
 }
 
-restartBtn.addEventListener("click", initGame);
-initGame();
-
+restartBtn.onclick = start;
+start();
