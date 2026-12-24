@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>İlan Oyunu</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <h1>🐍 İlan Oyunu</h1>
+    <div class="score-board">Xal: <span id="score">0</span></div>
+
+    <canvas id="gameCanvas" width="300" height="300"></canvas>
+
+    <!-- Telefon üçün idarəetmə düymələri -->
+    <div class="controls">
+      <button id="up">⬆️</button>
+      <div class="middle-row">
+        <button id="left">⬅️</button>
+        <button id="down">⬇️</button>
+        <button id="right">➡️</button>
+      </div>
+    </div>
+
+    <button id="restartBtn" style="display:none;">Yenidən Başla</button>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
